@@ -7,3 +7,5 @@ def reset_session():
     pass
 def cache_data():
     pass
+def log_activity():
+    pass
