@@ -3,3 +3,5 @@ def authenticate_user(username):
     return True
 def logout_user():
     pass
+def reset_session():
+    pass
