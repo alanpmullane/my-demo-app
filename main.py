@@ -13,3 +13,5 @@ def validate_input():
     pass
 def format_output():
     pass
+def process_data():
+    pass
