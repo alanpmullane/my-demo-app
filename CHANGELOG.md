@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-19
+
+- feat: added test print (main.py) ([#11](https://github.com/alanpmullane/my-demo-app/pull/11))
+
 ## [0.1.2] - 2026-12-19
 
 - Add new feature ([#10](https://github.com/alanpmullane/my-demo-app/pull/10))
