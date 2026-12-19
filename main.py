@@ -9,3 +9,5 @@ def cache_data():
     pass
 def log_activity():
     pass
+def validate_input():
+    pass
