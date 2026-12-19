@@ -45,35 +45,42 @@ jobs:
           pr_number="${{ steps.pr.outputs.number }}"
           new_version="${{ steps.bump.outputs.new }}"
           repo="${{ github.repository }}"
-          pr_link="[#${pr_number}](https://github.com/${repo}/pull/${pr_number})"
           today=$(date +%Y-%m-%d)
 
           if [[ ! -f CHANGELOG.md ]]; then
-            cat > CHANGELOG.md << 'ENDCHANGELOG'
-# Changelog
-
-All notable changes to this project will be documented in this file.
-
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
-## [Unreleased]
-
-### Added
-
-### Changed
-
-### Fixed
-
-### Removed
-ENDCHANGELOG
+            echo "# Changelog" > CHANGELOG.md
+            echo "" >> CHANGELOG.md
+            echo "All notable changes to this project will be documented in this file." >> CHANGELOG.md
+            echo "" >> CHANGELOG.md
+            echo "The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)," >> CHANGELOG.md
+            echo "and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html)." >> CHANGELOG.md
+            echo "" >> CHANGELOG.md
+            echo "## [Unreleased]" >> CHANGELOG.md
+            echo "" >> CHANGELOG.md
+            echo "### Added" >> CHANGELOG.md
+            echo "" >> CHANGELOG.md
+            echo "### Changed" >> CHANGELOG.md
+            echo "" >> CHANGELOG.md
+            echo "### Fixed" >> CHANGELOG.md
+            echo "" >> CHANGELOG.md
+            echo "### Removed" >> CHANGELOG.md
           fi
 
-          sed -i "/^## \[Unreleased\]/a\\
-\\
-## [${new_version}] - ${today}\\
-\\
-- ${pr_title} (${pr_link})" CHANGELOG.md
+          entry="## [${new_version}] - ${today}"
+          entry2="- ${pr_title} ([#${pr_number}](https://github.com/${repo}/pull/${pr_number}))"
+
+          tmp=$(mktemp)
+          awk -v e1="$entry" -v e2="$entry2" '
+            /^## \[Unreleased\]/ { 
+              print
+              print ""
+              print e1
+              print ""
+              print e2
+              next
+            }
+            { print }
+          ' CHANGELOG.md > "$tmp" && mv "$tmp" CHANGELOG.md
 
       - name: Commit CHANGELOG update
         run: |
