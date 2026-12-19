@@ -11,3 +11,5 @@ def log_activity():
     pass
 def validate_input():
     pass
+def format_output():
+    pass
