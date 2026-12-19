@@ -1,0 +1,108 @@
+name: Release on Merge
+
+on:
+  pull_request:
+    types: [closed]
+
+jobs:
+  release:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Get PR details
+        id: pr
+        run: |
+          echo "title=${{ github.event.pull_request.title }}" >> $GITHUB_OUTPUT
+          echo "number=${{ github.event.pull_request.number }}" >> $GITHUB_OUTPUT
+          echo "head_ref=${{ github.event.pull_request.head.ref }}" >> $GITHUB_OUTPUT
+
+      - name: Get current version
+        id: version
+        run: |
+          if [[ -f CHANGELOG.md ]]; then
+            current_version=$(grep -E "^## \[[0-9]+\.[0-9]+\.[0-9]+\]" CHANGELOG.md | head -1 | sed 's/## \[\(.*\)\]/\1/')
+            echo "current=${current_version:-0.1.0}" >> $GITHUB_OUTPUT
+          else
+            echo "current=0.1.0" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Bump version
+        id: bump
+        run: |
+          current=${{ steps.version.outputs.current }}
+          IFS='.' read -r major minor patch <<< "$current"
+          patch=$((patch + 1))
+          new_version="${major}.${minor}.${patch}"
+          echo "new=${new_version}" >> $GITHUB_OUTPUT
+
+      - name: Update CHANGELOG
+        run: |
+          pr_title="${{ steps.pr.outputs.title }}"
+          pr_number="${{ steps.pr.outputs.number }}"
+          new_version="${{ steps.bump.outputs.new }}"
+          pr_link="[#${pr_number}](https://github.com/${{ github.repository }}/pull/${pr_number})"
+
+          if [[ ! -f CHANGELOG.md ]]; then
+            cat > CHANGELOG.md << 'EOF'
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+### Changed
+
+### Fixed
+
+### Removed
+EOF
+          fi
+
+          temp_file=$(mktemp)
+          in_unreleased=false
+
+          while IFS= read -r line || [[ -n "$line" ]]; do
+            if [[ "$line" =~ ^##\ \[Unreleased\] ]]; then
+              in_unreleased=true
+              echo "$line" >> "$temp_file"
+            elif [[ "$in_unreleased" == true && "$line" =~ ^##\ \[ ]]; then
+              echo "" >> "$temp_file"
+              echo "## [${new_version}] - $(date +%Y-%m-%d)" >> "$temp_file"
+              echo "" >> "$temp_file"
+              echo "- ${pr_title} (${pr_link})" >> "$temp_file"
+              echo "$line" >> "$temp_file"
+              in_unreleased=false
+            else
+              echo "$line" >> "$temp_file"
+            fi
+          done < CHANGELOG.md
+
+          if [[ "$in_unreleased" == true ]]; then
+            echo "" >> "$temp_file"
+            echo "## [${new_version}] - $(date +%Y-%m-%d)" >> "$temp_file"
+            echo "" >> "$temp_file"
+            echo "- ${pr_title} (${pr_link})" >> "$temp_file"
+          fi
+
+          mv "$temp_file" CHANGELOG.md
+
+      - name: Commit CHANGELOG update
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md
+          git commit -m "chore: bump version to ${{ steps.bump.outputs.new }} and update CHANGELOG"
+          git push origin HEAD:main
+
+      - name: Delete feature branch
+        run: |
+          git push origin --delete "${{ steps.pr.outputs.head_ref }}" || echo "Branch may already be deleted"
