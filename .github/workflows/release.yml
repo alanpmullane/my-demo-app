@@ -41,59 +41,8 @@ jobs:
 
       - name: Update CHANGELOG
         run: |
-          pr_title="${{ steps.pr.outputs.title }}"
-          pr_number="${{ steps.pr.outputs.number }}"
-          new_version="${{ steps.bump.outputs.new }}"
-          pr_link="[#${pr_number}](https://github.com/${{ github.repository }}/pull/${pr_number})"
-
-          if [[ ! -f CHANGELOG.md ]]; then
-            cat > CHANGELOG.md << 'EOF'
-# Changelog
-
-All notable changes to this project will be documented in this file.
-
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
-## [Unreleased]
-
-### Added
-
-### Changed
-
-### Fixed
-
-### Removed
-EOF
-          fi
-
-          temp_file=$(mktemp)
-          in_unreleased=false
-
-          while IFS= read -r line || [[ -n "$line" ]]; do
-            if [[ "$line" =~ ^##\ \[Unreleased\] ]]; then
-              in_unreleased=true
-              echo "$line" >> "$temp_file"
-            elif [[ "$in_unreleased" == true && "$line" =~ ^##\ \[ ]]; then
-              echo "" >> "$temp_file"
-              echo "## [${new_version}] - $(date +%Y-%m-%d)" >> "$temp_file"
-              echo "" >> "$temp_file"
-              echo "- ${pr_title} (${pr_link})" >> "$temp_file"
-              echo "$line" >> "$temp_file"
-              in_unreleased=false
-            else
-              echo "$line" >> "$temp_file"
-            fi
-          done < CHANGELOG.md
-
-          if [[ "$in_unreleased" == true ]]; then
-            echo "" >> "$temp_file"
-            echo "## [${new_version}] - $(date +%Y-%m-%d)" >> "$temp_file"
-            echo "" >> "$temp_file"
-            echo "- ${pr_title} (${pr_link})" >> "$temp_file"
-          fi
-
-          mv "$temp_file" CHANGELOG.md
+          chmod +x .github/scripts/update-changelog.sh
+          .github/scripts/update-changelog.sh
 
       - name: Commit CHANGELOG update
         run: |
