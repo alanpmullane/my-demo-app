@@ -41,8 +41,60 @@ jobs:
 
       - name: Update CHANGELOG
         run: |
-          chmod +x .github/scripts/update-changelog.sh
-          .github/scripts/update-changelog.sh
+          pr_title="${{ github.event.pull_request.title }}"
+          pr_number="${{ steps.pr.outputs.number }}"
+          new_version="${{ steps.bump.outputs.new }}"
+          repo="${{ github.repository }}"
+          pr_link="[#${pr_number}](https://github.com/${repo}/pull/${pr_number})"
+
+          if [[ ! -f CHANGELOG.md ]]; then
+            cat > CHANGELOG.md << 'ENDCHANGELOG'
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+### Changed
+
+### Fixed
+
+### Removed
+ENDCHANGELOG
+          fi
+
+          awk -v title="$pr_title" -v num="$pr_number" -v ver="$new_version" -v repo="$repo" '
+            BEGIN { unreleased=0; added=0 }
+            /^## \[Unreleased\]/ { 
+              unreleased=1
+              print
+              next
+            }
+            unreleased==1 && /^## \[/ {
+              print ""
+              print "## [" ver "] - " strftime("%Y-%m-%d")
+              print ""
+              print "- " title " ([#" num "](https://" repo "/pull/" num "))"
+              print $0
+              unreleased=0
+              added=1
+              next
+            }
+            { print }
+            END {
+              if (unreleased==1 && added==0) {
+                print ""
+                print "## [" ver "] - " strftime("%Y-%m-%d")
+                print ""
+                print "- " title " ([#" num "](https://" repo "/pull/" num "))"
+              }
+            }
+          ' CHANGELOG.md > CHANGELOG.tmp && mv CHANGELOG.tmp CHANGELOG.md
 
       - name: Commit CHANGELOG update
         run: |
